@@ -55,9 +55,11 @@ const scene = new THREE.Scene();
   scene.background = new THREE.CanvasTexture(cv);
 }
 
-scene.add(new THREE.HemisphereLight(0x8fa8e8, 0x2c3a55, 0.55));
-const dl = new THREE.DirectionalLight(0xcfd8ff, 0.45);
+scene.add(new THREE.HemisphereLight(0x9fb8ee, 0x33425f, 0.72));
+const dl = new THREE.DirectionalLight(0xdfe6ff, 0.55);
 dl.position.set(-3, 5, 4); scene.add(dl);
+const fill = new THREE.DirectionalLight(0xfff6e8, 0.38);
+fill.position.set(-2, 2.5, 6); scene.add(fill);
 
 const camera = new THREE.PerspectiveCamera(38, VW / VH, 0.1, 60);
 camera.position.set(0.35, 1.35, 5.6);
@@ -299,74 +301,178 @@ const pedalF = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.024, 0.065), pedalMa
 
 /* ── 鵜鶘（騎手群組＝隨彈跳上下） ─────────── */
 const rider = new THREE.Group(); scene.add(rider);
-const white = lam(0xf6f1e7), feather = lam(0xefe9df);
+const white     = lam(0xf8f5ee);
+const feather   = lam(0xeee9dd);
+const wingGrey  = lam(0xdcd5c5);
+const darkFeath = lam(0x26272b);
+const billMat   = lam(0xf4b643);
+const pouchMat  = lam(0xdf7f2f);
 
-const body = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 14), white);
-body.scale.set(0.46, 0.35, 0.33); body.position.set(0.18, 1.28, 0); rider.add(body);
+/* 身體（微前傾、胸腹飽滿） */
+const body = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), white);
+body.scale.set(0.50, 0.37, 0.35); body.position.set(0.17, 1.28, 0); body.rotation.z = -0.10; rider.add(body);
+const breast = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), lam(0xfbf7ea));
+breast.scale.set(0.34, 0.30, 0.30); breast.position.set(-0.02, 1.24, 0); rider.add(breast);
 
-for (const s of [-1, 1]) {                          // 收攏的翅膀＋黑色翼尖
-  const w = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), feather);
-  w.scale.set(0.30, 0.155, 0.085);
-  w.position.set(0.24, 1.30, s * 0.30); w.rotation.z = 0.28; rider.add(w);
-  const tip = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), lam(0x262626));
-  tip.scale.set(0.16, 0.09, 0.08);
-  tip.position.set(0.47, 1.24, s * 0.31); tip.rotation.z = 0.5; rider.add(tip);
+/* 收攏的翅膀（白羽＋灰羽層＋黑色初級飛羽） */
+for (const s of [-1, 1]) {
+  const side = s;
+  const cover = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), feather);
+  cover.scale.set(0.36, 0.205, 0.055);
+  cover.position.set(0.24, 1.32, side * 0.338);
+  cover.rotation.z = 0.30; rider.add(cover);
+  const tuft = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 9), feather);
+  tuft.scale.set(0.12, 0.11, 0.075);
+  tuft.position.set(0.06, 1.38, side * 0.30);
+  rider.add(tuft);
+  [
+    [0.28, 1.22, 0.31, 0.26, 0.075, 0.045, 0.44, wingGrey],
+    [0.40, 1.18, 0.305, 0.21, 0.065, 0.040, 0.52, wingGrey],
+    [0.50, 1.15, 0.30, 0.17, 0.055, 0.036, 0.58, feather],
+  ].forEach(r => {
+    const f = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), r[7]);
+    f.scale.set(r[3], r[4], r[5]);
+    f.position.set(r[0], r[1], side * r[2]);
+    f.rotation.z = r[6]; rider.add(f);
+  });
+  [
+    [0.60, 1.16, 0.27, 0.14, 0.048, 0.032, 0.62],
+    [0.63, 1.21, 0.255, 0.125, 0.042, 0.030, 0.50],
+    [0.55, 1.10, 0.28, 0.13, 0.042, 0.030, 0.72],
+  ].forEach(r => {
+    const f = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), darkFeath);
+    f.scale.set(r[3], r[4], r[5]);
+    f.position.set(r[0], r[1], side * r[2]);
+    f.rotation.z = r[6]; rider.add(f);
+  });
 }
 
-for (let i = 0; i < 3; i++) {                       // 扇形尾羽（收攏貼身，避免讀成飛離）
-  const tl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.018, 0.05), feather);
-  tl.position.set(0.62, 1.27 + (i === 1 ? 0.015 : 0), (i - 1) * 0.04);
-  tl.rotation.y = (i - 1) * 0.15; tl.rotation.z = (i - 1) * -0.10;
+/* 尾羽（短扇、白） */
+for (let i = 0; i < 4; i++) {
+  const tl = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), feather);
+  tl.scale.set(0.22, 0.035, 0.05);
+  tl.position.set(0.66, 1.18 - i * 0.008, (i - 1.5) * 0.045);
+  tl.rotation.z = -0.25 + (i - 1.5) * -0.03;
+  tl.rotation.y = (i - 1.5) * 0.12;
   rider.add(tl);
 }
 
-const neckCurve = new THREE.CatmullRomCurve3([v3(0.06, 1.46, 0), v3(-0.06, 1.62, 0), v3(-0.22, 1.72, 0)]);
-const neck = new THREE.Mesh(new THREE.TubeGeometry(neckCurve, 10, 0.13, 8), white);
-rider.add(neck);
-
-const headG = new THREE.Group(); rider.add(headG);
-const skull = new THREE.Mesh(new THREE.SphereGeometry(0.155, 16, 12), white);
-skull.position.set(-0.32, 1.77, 0); headG.add(skull);
-for (const p of [[-0.235, 1.90, 0], [-0.20, 1.885, 0.035], [-0.20, 1.885, -0.035]]) {
-  const c = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.09, 6), lam(0x262626));
-  c.position.set(p[0], p[1], p[2]);
-  c.rotation.z = -0.9;                              // 冠羽往後倒
-  if (p[2] !== 0) c.rotation.x = p[2] > 0 ? 0.2 : -0.2;
-  headG.add(c);
+/* 長頸（粗底→細頭，S 形） */
+function taperedTube(curve, r0, r1, mat, tubSeg, radSeg) {
+  const g = new THREE.TubeGeometry(curve, tubSeg, 1, radSeg, false);
+  const pos = g.attributes.position;
+  for (let i = 0; i <= tubSeg; i++) {
+    const u = i / tubSeg;
+    const c = curve.getPointAt(u);
+    const r = r0 + (r1 - r0) * u;
+    for (let j = 0; j <= radSeg; j++) {
+      const idx = i * (radSeg + 1) + j;
+      const x = pos.getX(idx) - c.x, y = pos.getY(idx) - c.y, z = pos.getZ(idx) - c.z;
+      pos.setXYZ(idx, c.x + x * r, c.y + y * r, c.z + z * r);
+    }
+  }
+  pos.needsUpdate = true; g.computeVertexNormals();
+  return new THREE.Mesh(g, mat);
 }
-const beak = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.05, 1, 8), lam(0xf2a13c));
-setCyl(beak, v3(-0.42, 1.762, 0), v3(-0.94, 1.727, 0));
-beak.scale.z = 1.35;                                // 長而扁的直喙（坑14）
-headG.add(beak);
-const hook = new THREE.Mesh(new THREE.ConeGeometry(0.013, 0.05, 6), lam(0xd98a26));
-hook.position.set(-0.95, 1.705, 0); hook.rotation.z = 2.4; headG.add(hook);
-const pouch = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), lam(0xd97f22));
-pouch.scale.set(1.7, 0.66, 0.95);
-pouch.position.set(-0.57, 1.645, 0); pouch.rotation.z = -0.38;
-headG.add(pouch);
+const neckCurve = new THREE.CatmullRomCurve3([
+  v3(0.11, 1.42, 0), v3(-0.02, 1.52, 0), v3(-0.12, 1.63, 0), v3(-0.17, 1.75, 0), v3(-0.27, 1.85, 0)
+]);
+rider.add(taperedTube(neckCurve, 0.165, 0.115, white, 20, 10));
+
+/* 頭＋長喙＋喉囊 */
+const headG = new THREE.Group(); rider.add(headG);
+const skull = new THREE.Mesh(new THREE.SphereGeometry(0.175, 22, 16), white);
+skull.scale.set(1.05, 0.92, 0.88); skull.position.set(-0.34, 1.89, 0); headG.add(skull);
+/* 後腦冠羽（淡色小羽束） */
+[[-0.20, 1.97, 0], [-0.17, 1.945, 0.045], [-0.17, 1.945, -0.045]].forEach(p => {
+  const c = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.10, 7), feather);
+  c.position.set(p[0], p[1], p[2]);
+  c.rotation.z = -1.05;
+  if (p[2] !== 0) c.rotation.x = p[2] > 0 ? 0.25 : -0.25;
+  headG.add(c);
+});
+/* 臉部裸皮（眼周淡黃） */
 for (const s of [-1, 1]) {
-  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.043, 12, 10), lam(0x2f9e57));
-  eye.position.set(-0.425, 1.862, s * 0.132); headG.add(eye);
-  const pup = new THREE.Mesh(new THREE.SphereGeometry(0.021, 10, 8), lam(0x1c1c1c));
-  pup.position.set(-0.449, 1.871, s * 0.155); headG.add(pup);
+  const patch = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 9), lam(0xf3c879));
+  patch.scale.set(0.085, 0.065, 0.022);
+  patch.position.set(-0.425, 1.94, s * 0.143);
+  headG.add(patch);
+}
+/* 上喙（長、扁、尖，末端下鉤） */
+function taperedBlade(a, b, rBase, rTip, mat, halfH, halfW) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rTip, rBase, 1, 12), mat);
+  setCyl(m, a, b);
+  m.scale.x *= halfH; m.scale.z *= halfW;
+  return m;
+}
+headG.add(taperedBlade(v3(-0.47, 1.90, 0), v3(-1.10, 1.815, 0), 0.062, 0.013, billMat, 0.55, 1.35));
+headG.add(taperedBlade(v3(-0.47, 1.935, 0), v3(-1.075, 1.845, 0), 0.015, 0.006, lam(0xe8a53a), 1.0, 1.0));
+const hook = new THREE.Mesh(new THREE.ConeGeometry(0.017, 0.065, 8), lam(0xd98a26));
+hook.position.set(-1.10, 1.785, 0); hook.rotation.z = 2.75; headG.add(hook);
+headG.add(taperedBlade(v3(-0.47, 1.865, 0), v3(-1.07, 1.79, 0), 0.040, 0.009, lam(0xeaa23b), 0.32, 1.12));
+/* 喉囊（下垂大囊，比喙深一階） */
+const pouch = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), pouchMat);
+pouch.scale.set(0.28, 0.165, 0.115);
+pouch.position.set(-0.66, 1.70, 0);
+pouch.rotation.z = 0.10; headG.add(pouch);
+const pouch2 = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), pouchMat);
+pouch2.scale.set(0.14, 0.10, 0.10);
+pouch2.position.set(-0.49, 1.74, 0);
+pouch2.rotation.z = 0.30; headG.add(pouch2);
+/* 眼睛（淡黃眼白＋黑瞳＋高光） */
+for (const s of [-1, 1]) {
+  const eyeW = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 11), lam(0xf7e7a0));
+  eyeW.position.set(-0.415, 1.945, s * 0.145); headG.add(eyeW);
+  const pup = new THREE.Mesh(new THREE.SphereGeometry(0.020, 10, 8), lam(0x141414));
+  pup.position.set(-0.428, 1.947, s * 0.172); headG.add(pup);
+  const spark = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  spark.position.set(-0.440, 1.956, s * 0.186); headG.add(spark);
 }
 
 /* ── 翅膀手臂（場景層，每幀從肩膀接握把） ─── */
-const armN = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.05, 1, 7), feather); scene.add(armN);
-const armF = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.05, 1, 7), feather); scene.add(armF);
+const armN = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.082, 1, 10), feather); scene.add(armN);
+const armF = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.082, 1, 10), feather); scene.add(armF);
+/* 握把上的黑色翼尖（像手部，靜態固定在握把） */
+for (const s of [-1, 1]) {
+  const hand = new THREE.Group();
+  const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 9), darkFeath);
+  palm.scale.set(0.075, 0.055, 0.065); palm.position.set(-0.725, 1.17, s * 0.19);
+  hand.add(palm);
+  [[-0.76, 1.20, 0.16], [-0.79, 1.16, 0.135], [-0.73, 1.135, 0.185]].forEach((p, i) => {
+    const f = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), darkFeath);
+    f.scale.set(0.08, 0.022, 0.028);
+    f.position.set(p[0], p[1], s * p[2]);
+    f.rotation.z = -0.35 - i * 0.18;
+    hand.add(f);
+  });
+  scene.add(hand);
+}
 
 /* ── 腿（兩骨 IK，膝蓋朝前＝−x，坑20） ────── */
-const legMat = lam(0xf6f1e7);
+const legMat = lam(0xf7f2e6), tarsusMat = lam(0xea8f36);
 function mkLeg() {
-  const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 1, 6), legMat);
-  const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.027, 1, 6), legMat);
-  scene.add(thigh); scene.add(shin);
-  return { thigh, shin };
+  const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.085, 1, 9), legMat);
+  const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.042, 1, 8), tarsusMat);
+  const knee = new THREE.Mesh(new THREE.SphereGeometry(0.054, 10, 8), legMat);
+  scene.add(thigh); scene.add(shin); scene.add(knee);
+  return { thigh, shin, knee };
 }
 const legs = [mkLeg(), mkLeg()];
-const footMat = lam(0xe8862e);
-const footN = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.028, 0.085), footMat); scene.add(footN);
-const footF = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.028, 0.085), footMat); scene.add(footF);
+function mkFoot() {
+  const g = new THREE.Group();
+  const sole = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), tarsusMat);
+  sole.scale.set(0.085, 0.020, 0.070); g.add(sole);
+  for (const a of [-0.42, 0, 0.42]) {
+    const d = new THREE.Vector3(-Math.cos(a), 0, Math.sin(a));
+    const toe = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.014, 0.11, 6), tarsusMat);
+    toe.position.copy(d).multiplyScalar(0.055);
+    toe.quaternion.setFromUnitVectors(YAX, d);
+    g.add(toe);
+  }
+  return g;
+}
+const footN = mkFoot(); scene.add(footN);
+const footF = mkFoot(); scene.add(footF);
 const HIPS = [[0.16, 1.02, 0.10], [0.16, 1.02, -0.10]];
 
 /* ── 每幀狀態（純 t 函數） ────────────────── */
@@ -438,13 +544,14 @@ function tick(t) {
     const K = k1.x < k2.x ? k1 : k2;                // 膝蓋朝前（−x）
     setCyl(leg.thigh, H, v3(K.x, K.y, hip[2]));
     setCyl(leg.shin, v3(K.x, K.y, hip[2]), A);
+    leg.knee.position.set(K.x, K.y, hip[2]);
     return { H, K };
   }
   const rN = legIK(legs[0], HIPS[0], pN);
   const rF = legIK(legs[1], HIPS[1], pF);
 
   const setArm = (arm, s) => {
-    setCyl(arm, v3(0.10, 1.38 + bob, s * 0.28), v3(-0.725, 1.17, s * 0.185));
+    setCyl(arm, v3(0.04, 1.40 + bob, s * 0.28), v3(-0.725, 1.17, s * 0.185));
   };
   setArm(armN, 1); setArm(armF, -1);
 
