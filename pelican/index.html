@@ -27,13 +27,13 @@ canvas{display:block;width:min(100vw,177.7778vh);height:auto;max-height:100vh;ba
 <script>
 /* 鵜鶘騎自行車・星空流螢版 2026-12-21
    三維（three.js）、側面朝左、純 t 函數狀態、window.__tick(i) 逐幀取幀。
-   夜空：星星＋月亮陰影＋流星＋螢火蟲；齒輪速率 OMEGA=46（約原速 9 倍）。 */
+   夜空：星星＋月亮陰影＋流星＋螢火蟲；齒輪速率 OMEGA=23（約原速 4.5 倍，老師令慢一半）。 */
 (() => {
 "use strict";
 window.onerror = (m) => { window.__err = String(m); };
 
 const FPS = 30, VW = 1280, VH = 720;
-const OMEGA = 46;            // 輪胎／曲柄角速度 rad/s
+const OMEGA = 23;            // 輪胎／曲柄角速度 rad/s（2026-12-21 老師令：46 → 23 慢一半）
 const WR = 0.5;               // 輪半徑
 const CRANK = 0.17;           // 曲柄半徑
 const BOB = 0.018;            // 身體彈跳振幅
@@ -269,8 +269,8 @@ saddle.position.set(-0.13, 1.055, 0); saddle.rotation.z = 0.05; scene.add(saddle
 function makeWheel(cx) {
   const g = new THREE.Group();
   g.add(new THREE.Mesh(new THREE.TorusGeometry(WR, 0.042, 10, 30), lam(0x2c2c2c)));
-  for (let k = 0; k < 6; k++) {                    // 六輻條（坑19：馬車輪效應）
-    const a = k * Math.PI / 3;
+  for (let k = 0; k < 4; k++) {                    // 四輻條（慢速 23 rad/s 下避免馬車輪效應）
+    const a = k * Math.PI / 2;
     const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.0075, 0.0075, 0.46, 5), lam(0xd9d9d9));
     sp.position.set(Math.cos(a) * 0.23, Math.sin(a) * 0.23, 0);
     sp.rotation.z = a - Math.PI / 2;
