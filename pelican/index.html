@@ -27,13 +27,13 @@ canvas{display:block;width:min(100vw,177.7778vh);height:auto;max-height:100vh;ba
 <script>
 /* 鵜鶘騎自行車・星空流螢版 2026-12-21
    三維（three.js）、側面朝左、純 t 函數狀態、window.__tick(i) 逐幀取幀。
-   夜空：星星＋月亮陰影＋流星＋螢火蟲；齒輪速率 OMEGA=11.5（約原速 2.25 倍，老師令再慢一半）。 */
+   夜空：星星＋月亮陰影＋流星＋螢火蟲；齒輪速率 OMEGA=5.75（約原速 1.1 倍，老師令再慢一半）。 */
 (() => {
 "use strict";
 window.onerror = (m) => { window.__err = String(m); };
 
 const FPS = 30, VW = 1280, VH = 720;
-const OMEGA = 11.5;          // 輪胎／曲柄角速度 rad/s（2026-12-21 老師令：46 → 23 → 11.5，再慢一半）
+const OMEGA = 5.75;          // 輪胎／曲柄角速度 rad/s（2026-12-21 老師令：46 → 23 → 11.5 → 5.75，再慢一半）
 const WR = 0.5;               // 輪半徑
 const CRANK = 0.17;           // 曲柄半徑
 const BOB = 0.018;            // 身體彈跳振幅
