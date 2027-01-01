@@ -73,7 +73,7 @@ function wheel(x,y,r,angle,front){
  ellipse(0,0,r,r,'#263e4b');ellipse(0,0,r-4,r-4,'#f4f1e8');ellipse(0,0,r-8,r-8,'rgba(128,190,192,.16)');
  ctx.save();ctx.rotate(angle);for(let i=0;i<12;i++){ctx.rotate(TAU/12);line([[0,0],[0,-r+8]],'rgba(55,93,108,.7)',1.35)}ctx.restore();ellipse(0,0,5,5,'#e7ad45','#9e6e31',1.5);ctx.restore()}
 function bicycle(x,y,s,angle){
- ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.rotate(angle*.035);
+ ctx.save();ctx.translate(x,y);ctx.scale(s,s);
  const rear=[-68,0],front=[70,0],r=43,pedal=angle;
  // 車輪與車架
  wheel(rear[0],rear[1],r,angle);wheel(front[0],front[1],r,angle);
@@ -85,15 +85,8 @@ function bicycle(x,y,s,angle){
  // 車座、車把、車鈴
  line([[-35,-70],[-41,-84]],'#52646a',4);path([[-57,-87],[-47,-94],[-28,-91],[-26,-82],[-54,-78]],'#344b55');line([[62,-76],[69,-84],[82,-84]],'#52646a',4);ellipse(67,-82,4,4,'#e8bd58');
  ctx.restore()}
-function pelican(x,y,s,bob,flap,angle){
- ctx.save();ctx.translate(x,y+bob);ctx.scale(s,s);ctx.rotate(angle*.025);
- // 遠側腿
- line([[-4,28],[-10,58],[-24,82]],'#d99848',8);line([[-24,82],[-35,84]],'#c88942',9);
- // 尾巴與身體
- path-[0,0]
-}
-function drawPelican(x,y,s,bob,flap,angle){
- ctx.save();ctx.translate(x,y+bob);ctx.scale(s,s);ctx.rotate(angle*.025);
+function drawPelican(x,y,s,bob,flap){
+ ctx.save();ctx.translate(x,y+bob);ctx.scale(s,s);
  // 遠側腿
  line([[-4,28],[-10,58],[-24,82]],'#d99848',8);line([[-24,82],[-35,84]],'#c88942',9);
  // 尾羽
@@ -118,11 +111,11 @@ function drawPelican(x,y,s,bob,flap,angle){
  ctx.restore()}
 function render(){
  background();foreground();
- const s=clamp(W/1250,.46,.84),baseX=W*.51,baseY=H*.655;
+ const s=clamp(W/1450,.42,.76),baseX=W*.51,baseY=H*.59;
  // 影子與車
- ctx.save();ctx.globalAlpha=.17;ellipse(baseX+3,baseY+54*s,145*s,18*s,'#4f6e65');ctx.restore();
- const angle=t*3.4,bob=Math.sin(t*2.1)*2.2,flap=Math.sin(t*2.1+.6)*.72;
- bicycle(baseX,baseY,s,angle);drawPelican(baseX-5*s,baseY-82*s,s,bob,flap,angle);
+ ctx.save();ctx.globalAlpha=.17;ellipse(baseX+3,baseY+49*s,145*s,16*s,'#4f6e65');ctx.restore();
+ const angle=t*3.4,bob=Math.sin(t*2.1)*1.2,flap=Math.sin(t*2.1+.6)*.72;
+ bicycle(baseX,baseY,s,angle);drawPelican(baseX-4*s,baseY-70*s,s,bob,flap);
  // 風線
  for(let i=0;i<4;i++){const xx=baseX-165*s-((t*75+i*35)%(150*s)),yy=baseY-(60+i*23)*s;ctx.globalAlpha=.18; line([[xx,yy],[xx-28*s,yy]],'#4f8994',2);ctx.globalAlpha=1}
  bar.style.width=((t%12)/12*100).toFixed(1)+'%'}
