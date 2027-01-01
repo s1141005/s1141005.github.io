@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>鵜鶘騎自行車｜夏風出遊</title>
+<style>
+:root{--ink:#24465a;--muted:#52778a;--paper:rgba(255,255,255,.78);--line:rgba(36,70,90,.18)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}body{font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:#bfe9f2}
+#sky{position:fixed;inset:0;width:100%;height:100%;display:block}
+.panel{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:min(680px,calc(100vw - 28px));padding:16px 18px 14px;border:1px solid rgba(255,255,255,.7);border-radius:22px;background:var(--paper);box-shadow:0 14px 45px rgba(35,88,107,.2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.title{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}.title strong{font-size:18px;letter-spacing:.08em}.title span{font-size:12px;color:var(--muted)}
+.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.controls button{appearance:none;border:0;border-radius:999px;padding:9px 16px;background:#24465a;color:white;font:600 14px/1 inherit;cursor:pointer;min-width:76px}.controls button:hover{background:#315d73}.controls button:focus-visible{outline:3px solid #f2b84b;outline-offset:3px}
+.speed{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);white-space:nowrap}.speed input{width:124px;accent-color:#e7a838}.speed output{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:700;min-width:36px}.progress{flex:1 1 140px;height:6px;border-radius:9px;background:rgba(36,70,90,.14);overflow:hidden}.progress i{display:block;width:0%;height:100%;border-radius:9px;background:#e7a838;transition:width .1s linear}.note{margin:10px 0 0;font-size:12px;color:var(--muted);line-height:1.55}.credit{position:fixed;right:18px;top:16px;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.58);color:#3f6b7b;font-size:11px;letter-spacing:.08em;pointer-events:none}
+@media(max-width:560px){.panel{bottom:14px;padding:13px 14px}.title{margin-bottom:8px}.title strong{font-size:16px}.title span{display:none}.controls{gap:9px}.speed{flex:1 1 100%;justify-content:space-between}.speed input{flex:1}.progress{display:none}.note{display:none}.credit{right:12px;top:12px}}
+@media(prefers-reduced-motion:reduce){.progress i{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-label="一隻白色鵜鶘騎著紅色自行車，沿海邊道路前行的動畫"></canvas>
+<div class="credit">夏風出遊・原生網頁動畫</div>
+<section class="panel" aria-label="動畫控制">
+  <div class="title"><strong>鵜鶘騎自行車</strong><span>一段刚刚好的海風假期</span></div>
+  <div class="controls">
+    <button id="toggle" type="button" aria-pressed="false">pause</button>
+    <label class="speed">速度 <input id="speed" type="range" min="0.25" max="2" value="1" step="0.25"><output id="speedOut">1.00×</output></label>
+    <div class="progress" aria-hidden="true"><i id="bar"></i></div>
+  </div>
+  <p class="note">可按空白鍵暫停或繼續。快門、車輪、羽毛與尾巴會一起呼吸。</p>
+</section>
+<script>
+(()=>{
+const canvas=document.querySelector('#sky'),ctx=canvas.getContext('2d');
+const toggle=document.querySelector('#toggle'),speed=document.querySelector('#speed'),speedOut=document.querySelector('#speedOut'),bar=document.querySelector('#bar');
+const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+let W=0,H=0,DPR=1,running=!reduced.matches,rate=1,t=1.5,last=performance.now();
+const TAU=Math.PI*2;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,q)=>a+(b-a)*q;
+const ease=x=>x*x*(3-2*x);
+function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0)}
+function path(points,fill,stroke,width=1){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke()}}
+function ellipse(x,y,rx,ry,fill,stroke,width=1,rot=0){ctx.beginPath();ctx.ellipse(x,y,rx,ry,rot,0,TAU);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
+function line(points,color,width=1){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke()}
+function roundRect(x,y,w,h,r,fill,stroke,width=1){ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
+function cloud(x,y,s,a=.8){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.globalAlpha=a;ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-55,16);ctx.bezierCurveTo(-64,0,-53,-15,-35,-14);ctx.bezierCurveTo(-31,-37,-1,-43,11,-24);ctx.bezierCurveTo(27,-35,53,-22,51,-4);ctx.bezierCurveTo(69,-4,73,16,55,23);ctx.closePath();ctx.fill();ctx.restore()}
+function gull(x,y,s,ph){ctx.save();ctx.translate(x,y);ctx.scale(s,s);const f=Math.sin(ph)*10;ctx.strokeStyle='rgba(51,94,112,.55)';ctx.lineWidth=2;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-13,0);ctx.quadraticCurveTo(-6,-2-f,0,0);ctx.quadraticCurveTo(7,-2-f,14,0);ctx.stroke();ctx.restore()}
+function mountain(base,amp,color,offset){ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W+30;x+=30){const y=base+Math.sin((x+offset)*.003)*amp+Math.sin((x+offset)*.009)*amp*.35;ctx.lineTo(x,y)}ctx.lineTo(W,H);ctx.closePath();ctx.fillStyle=color;ctx.fill()}
+function house(x,y,s,c){ctx.save();ctx.translate(x,y);ctx.scale(s,s);path([[-35,0],[-35,-50],[0,-78],[35,-50],[35,0]],c);path([[-43,-47],[0,-86],[43,-47],[0,-58]],'#cf765d');roundRect(-12,-34,20,34,2,'#80b7bd');roundRect(15,-30,13,15,2,'#f6d98e');line([[0,-78],[0,-91]],'#6d7d70',3);ctx.restore()}
+function tree(x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);line([[0,0],[0,-54]],'#6d7660',7);ellipse(-17,-66,25,34,'#668f79');ellipse(16,-64,28,37,'#739b7e');ellipse(0,-91,28,32,'#80a88a');ctx.restore()}
+function background(){
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#a9e3ef');g.addColorStop(.48,'#d9f2ef');g.addColorStop(1,'#f5e6c7');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ const sunX=W*.81,sunY=H*.17,sunR=Math.max(34,Math.min(68,W*.05));const glow=ctx.createRadialGradient(sunX,sunY,3,sunX,sunY,sunR*3.2);glow.addColorStop(0,'rgba(255,230,159,.85)');glow.addColorStop(1,'rgba(255,230,159,0)');ctx.fillStyle=glow;ctx.fillRect(sunX-sunR*3.2,sunY-sunR*3.2,sunR*6.4,sunR*6.4);ellipse(sunX,sunY,sunR,sunR,'#ffe5a4');
+ const drift=(t*8)%(W+260);cloud(W-drift-130,H*.18,.9,.7);cloud(W*1.12-drift*.55,H*.29,.63,.55);cloud(W*.23-drift*.22,H*.15,.48,.48);gull(W*.67,H*.22,1,t*1.3);gull(W*.73,H*.19,.72,t*1.5+1);gull(W*.59,H*.25,.55,t*1.1+2);
+ mountain(H*.43,H*.06,'rgba(91,142,151,.25)',30);mountain(H*.50,H*.09,'rgba(63,118,127,.25)',160);mountain(H*.57,H*.055,'rgba(61,111,112,.22)',300);
+ ctx.fillStyle='#739e9e';ctx.fillRect(0,H*.555,W,H*.06);ctx.fillStyle='#5d8d91';ctx.fillRect(0,H*.605,W,H*.035);
+ // 海面與柔和反光
+ const sea=ctx.createLinearGradient(0,H*.55,0,H*.72);sea.addColorStop(0,'rgba(105,181,187,.75)');sea.addColorStop(1,'rgba(157,210,202,.55)');ctx.fillStyle=sea;ctx.fillRect(0,H*.55,W,H*.18);
+ for(let i=0;i<22;i++){const x=((i*73+19+Math.sin(i*4.1)*28)%(W+80))-40,y=H*(.575+(i%5)*.024);line([[x,y],[x+22+((i*13)%44),y]],'rgba(255,255,255,.34)',1.2)}
+ // 遠岸、屋舍與樹
+ ctx.fillStyle='#77947a';ctx.beginPath();ctx.moveTo(0,H*.62);for(let x=0;x<=W+50;x+=50)ctx.lineTo(x,H*.62+Math.sin(x*.007)*H*.022);ctx.lineTo(W,H*.69);ctx.lineTo(0,H*.69);ctx.fill();
+ house(W*.14,H*.625,.58,'#ead7b5');house(W*.22,H*.63,.42,'#d9c6a8');house(W*.88,H*.627,.46,'#e7d2b5');tree(W*.08,H*.64,.68);tree(W*.29,H*.637,.53);tree(W*.79,H*.635,.65);tree(W*.95,H*.642,.5);
+ // 道路
+ ctx.fillStyle='#d5c6a9';ctx.fillRect(0,H*.682,W,H*.19);line([[0,H*.682],[W,H*.682]],'rgba(255,255,255,.7)',3);line([[0,H*.872],[W,H*.872]],'rgba(102,112,96,.18)',3);
+ for(let i=0;i<12;i++){const x=((i*130-t*52)%(W+180))-90;roundRect(x,H*.773,58,5,3,'rgba(255,255,255,.63)')}
+}
+function foreground(){
+ ctx.fillStyle='#8eaa83';ctx.fillRect(0,H*.875,W,H*.125);ctx.fillStyle='#789873';ctx.beginPath();ctx.moveTo(0,H*.91);for(let x=0;x<=W+50;x+=50)ctx.lineTo(x,H*.91+Math.sin(x*.012)*7);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+ for(let i=0;i<Math.max(12,Math.floor(W/60));i++){const x=(i*61+17)%W,y=H*(.91+(i%3)*.022),h=9+(i%4)*4;line([[x,y],[x-3,y-h]],'rgba(56,96,78,.35)',1.4);line([[x,y],[x+4,y-h*.75]],'rgba(56,96,78,.28)',1.2)}
+}
+function wheel(x,y,r,angle,front){
+ ctx.save();ctx.translate(x,y);
+ ellipse(0,0,r,r,'#263e4b');ellipse(0,0,r-4,r-4,'#f4f1e8');ellipse(0,0,r-8,r-8,'rgba(128,190,192,.16)');
+ ctx.save();ctx.rotate(angle);for(let i=0;i<12;i++){ctx.rotate(TAU/12);line([[0,0],[0,-r+8]],'rgba(55,93,108,.7)',1.35)}ctx.restore();ellipse(0,0,5,5,'#e7ad45','#9e6e31',1.5);ctx.restore()}
+function bicycle(x,y,s,angle){
+ ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.rotate(angle*.035);
+ const rear=[-68,0],front=[70,0],r=43,pedal=angle;
+ // 車輪與車架
+ wheel(rear[0],rear[1],r,angle);wheel(front[0],front[1],r,angle);
+ const frame='#cf5d50',dark='#873f3d';line([rear[0],rear[1],[-24,-55],[0,0],[rear[0],rear[1]]],frame,7);line([[-24,-55],[43,-55],[0,0]],frame,7);line([[43,-55],[front[0],front[1]]],frame,7);line([[-24,-55],[-35,-70]],dark,5);line([[43,-55],[51,-76],[62,-76]],dark,4);
+ // 齒盤與鏈條
+ ellipse(0,0,15,15,null,'rgba(55,73,78,.7)',2);ellipse(rear[0],rear[1],9,9,null,'rgba(55,73,78,.55)',2);line([[-68,-9],[-68,9],[0,16],[0,-15],[-68,-9]],'rgba(55,73,78,.6)',2);
+ // 腳踏板（對轉）
+ const px=Math.cos(pedal)*18,py=Math.sin(pedal)*18;line([0,0],[px,py],'#52646a',4);ellipse(px,py,10,4,'#344b55');
+ // 車座、車把、車鈴
+ line([[-35,-70],[-41,-84]],'#52646a',4);path([[-57,-87],[-47,-94],[-28,-91],[-26,-82],[-54,-78]],'#344b55');line([[62,-76],[69,-84],[82,-84]],'#52646a',4);ellipse(67,-82,4,4,'#e8bd58');
+ ctx.restore()}
+function pelican(x,y,s,bob,flap,angle){
+ ctx.save();ctx.translate(x,y+bob);ctx.scale(s,s);ctx.rotate(angle*.025);
+ // 遠側腿
+ line([[-4,28],[-10,58],[-24,82]],'#d99848',8);line([[-24,82],[-35,84]],'#c88942',9);
+ // 尾巴與身體
+ path-[0,0]
+}
+function drawPelican(x,y,s,bob,flap,angle){
+ ctx.save();ctx.translate(x,y+bob);ctx.scale(s,s);ctx.rotate(angle*.025);
+ // 遠側腿
+ line([[-4,28],[-10,58],[-24,82]],'#d99848',8);line([[-24,82],[-35,84]],'#c88942',9);
+ // 尾羽
+ path([[-52,-1],[-83,-15],[-78,3],[-91,4],[-77,15],[-50,13]],'#eee9dc','#c7c8b8',1.5);
+ // 近側腿
+ line([[14,29],[18,58],[34,80]],'#f0b45e',9);line([[34,80],[45,81]],'#d99848',10);
+ // 身體、脖子
+ ctx.beginPath();ctx.moveTo(-56,-4);ctx.bezierCurveTo(-54,-42,-18,-59,16,-45);ctx.bezierCurveTo(42,-34,49,-7,38,22);ctx.bezierCurveTo(24,43,-13,46,-41,28);ctx.bezierCurveTo(-54,20,-58,9,-56,-4);ctx.closePath();ctx.fillStyle='#fffdf5';ctx.fill();ctx.strokeStyle='#c9c9b9';ctx.lineWidth=1.8;ctx.stroke();
+ // 翅膀（遠側）
+ ctx.save();ctx.translate(-2,-18);ctx.rotate(-.2+flap*.3);ctx.beginPath();ctx.moveTo(-36,-4);ctx.bezierCurveTo(-13,-48,23,-42,39,-12);ctx.bezierCurveTo(17,4,-10,12,-36,-4);ctx.closePath();ctx.fillStyle='#f2f0e7';ctx.fill();ctx.strokeStyle='#c7c8b9';ctx.lineWidth=1.5;ctx.stroke();line([[-28,0],[24,-10]],'rgba(175,177,165,.7)',1.3);ctx.restore();
+ // 脖子與近側翅膀
+ ctx.beginPath();ctx.moveTo(22,-28);ctx.bezierCurveTo(37,-46,31,-75,47,-92);ctx.strokeStyle='#d6d4c6';ctx.lineWidth=18;ctx.lineCap='round';ctx.stroke();ctx.strokeStyle='#fffdf5';ctx.lineWidth=13;ctx.stroke();
+ ctx.save();ctx.translate(7,-18);ctx.rotate(.12-flap*.38);ctx.beginPath();ctx.moveTo(-38,3);ctx.bezierCurveTo(-17,43,27,39,46,3);ctx.bezierCurveTo(22,-12,-7,-16,-38,3);ctx.closePath();ctx.fillStyle='#fffef8';ctx.fill();ctx.strokeStyle='#c5c6b6';ctx.lineWidth=1.5;ctx.stroke();line([[-27,7],[29,7]],'rgba(175,177,165,.72)',1.3);line([[-19,18],[21,19]],'rgba(175,177,165,.55)',1.2);ctx.restore();
+ // 頭
+ ellipse(51,-101,19,18,'#fffdf5','#c9c9b9',1.5);
+ // 冠羽
+ line([[45,-114],[39,-124]],'#d3d1c3',2);line([[51,-115],[49,-127]],'#d3d1c3',2);
+ // 長喙
+ path([[61,-104],[109,-96],[111,-88],[66,-92],[57,-97]],'#efb45e','#bf8742',1.4);line([[64,-98],[105,-93]],'#ffd084',1.2);
+ // 眼睛與表情
+ ellipse(56,-106,4.4,4.8,'#263e4b');ellipse(57.3,-107.5,1.25,1.25,'#fff');
+ ctx.restore()}
+function render(){
+ background();foreground();
+ const s=clamp(W/1250,.46,.84),baseX=W*.51,baseY=H*.655;
+ // 影子與車
+ ctx.save();ctx.globalAlpha=.17;ellipse(baseX+3,baseY+54*s,145*s,18*s,'#4f6e65');ctx.restore();
+ const angle=t*3.4,bob=Math.sin(t*2.1)*2.2,flap=Math.sin(t*2.1+.6)*.72;
+ bicycle(baseX,baseY,s,angle);drawPelican(baseX-5*s,baseY-82*s,s,bob,flap,angle);
+ // 風線
+ for(let i=0;i<4;i++){const xx=baseX-165*s-((t*75+i*35)%(150*s)),yy=baseY-(60+i*23)*s;ctx.globalAlpha=.18; line([[xx,yy],[xx-28*s,yy]],'#4f8994',2);ctx.globalAlpha=1}
+ bar.style.width=((t%12)/12*100).toFixed(1)+'%'}
+function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;if(running)t+=dt*rate;render();requestAnimationFrame(frame)}
+function syncToggle(){toggle.textContent=running?'pause':'播放';toggle.setAttribute('aria-pressed',String(!running));toggle.setAttribute('aria-label',running?'暫停動畫':'播放動畫')}
+toggle.addEventListener('click',()=>{running=!running;syncToggle()});speed.addEventListener('input',()=>{rate=Number(speed.value);speedOut.textContent=rate.toFixed(2)+'×'});addEventListener('keydown',e=>{if(e.code==='Space'&&!['INPUT','BUTTON'].includes(document.activeElement.tagName)){e.preventDefault();toggle.click()}});reduced.addEventListener?.('change',e=>{running=!e.matches;syncToggle()});addEventListener('resize',resize);resize();syncToggle();render();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
